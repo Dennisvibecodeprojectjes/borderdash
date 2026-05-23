@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  
+  <!-- Mobile & PWA Web App Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#f4ede2">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Border Dash">
+
+  <title>Border Dash: World Cup 2026 - Sticker Edition</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0;
+      padding: 0;
+    }
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #d8cfc4; /* Card table background */
+      font-family: 'Impact', 'Arial Black', -apple-system, sans-serif;
+      color: #2b2b2b;
+      touch-action: none;
+    }
+
+    /* Sticker Album Cover Frame */
+    #game-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      background-color: #f4ede2; /* Retro album page */
+      background-image: 
+        radial-gradient(#e5dacb 18%, transparent 19%),
+        radial-gradient(#e5dacb 18%, transparent 19%);
+      background-size: 16px 16px;
+      background-position: 0 0, 8px 8px;
+      border: 12px solid #004B93; /* Athletic blue cover border */
+      box-shadow: 0 0 35px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    /* Core Screen Router */
+    .screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+      z-index: 10;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* Visual Screen Shake */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .shake {
+      animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    /* Stamp Overlays */
+    .stamp-indicator {
+      position: absolute;
+      top: 40%;
+      font-size: 2.2rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      padding: 8px 16px;
+      border: 5px solid;
+      transform: rotate(-12deg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.1s ease;
+      z-index: 5;
+    }
+    .stamp-reject {
+      left: 20px;
+      color: #fc3d59;
+      border-color: #fc3d59;
+      background-color: rgba(255, 255, 255, 0.95);
+    }
+    .stamp-approve {
+      right: 20px;
+      color: #004B93;
+      border-color: #004B93;
+      background-color: rgba(255, 255, 255, 0.95);
+    }
+
+    /* Flash Layer */
+    #flash-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    /* Menu Layout */
+    .menu-header {
+      text-align: center;
+      margin-top: 15px;
+    }
+    .menu-title {
+      font-size: 2.5rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #004B93;
+      text-shadow: 3px 3px 0px #FFCC00, 5px 5px 0px #2b2b2b;
+      text-transform: uppercase;
+    }
+    .menu-subtitle {
+      font-size: 0.9rem;
+      color: #FFCC00;
+      background: #004B93;
+      padding: 3px 8px;
+      display: inline-block;
+      margin-top: 6px;
+      letter-spacing: 2px;
+      border: 2px solid #2b2b2b;
+      box-shadow: 3px 3px 0px #2b2b2b;
+    }
+    .highscore-badge {
+      background: #fff;
+      padding: 6px 14px;
+      border-radius: 0px;
+      display: inline-block;
+      margin-top: 15px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      color: #2b2b2b;
+      border: 3px solid #2b2b2b;
+      box-shadow: 4px 4px 0px #004B93;
+    }
+
+    /* Sticker Album Grid Box */
+    .poule-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 10px;
+      background: #eae1d2;
+      border: 3px solid #2b2b2b;
+      box-shadow: inset 4px 4px 10px rgba(0,0,0,0.15);
+      margin: 15px 0;
+    }
+    .poule-container::-webkit-scrollbar {
+      width: 6px;
+    }
+    .poule-container::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.05);
+    }
+    .poule-container::-webkit-scrollbar-thumb {
+      background: #004B93;
+    }
+
+    /* Pasted Album Sticker Visuals */
+    .poule-card {
+      position: relative;
+      padding: 10px;
+      text-align: center;
+      transition: all 0.3s;
+    }
+    .poule-card.unlocked {
+      background: #fff;
+      border: 4px solid #fff;
+      outline: 2px solid #004B93;
+      box-shadow: 3px 3px 8px rgba(0,0,0,0.15), 3px 3px 0 #2b2b2b;
+      transform: rotate(1deg); /* Imperfect hand-glued sticker rotation */
+      color: #2b2b2b;
+    }
+    .poule-card.unlocked:nth-child(even) {
+      transform: rotate(-1.5deg);
+    }
+    .poule-card.locked {
+      background: linear-gradient(135deg, #004B93 0%, #001f42 50%, #0056ad 100%);
+      border: 3px solid #FFCC00;
+      box-shadow: inset 0 0 10px rgba(255,255,255,0.4), 4px 4px 0 #2b2b2b;
+      color: #fff;
+    }
+    .poule-title {
+      font-size: 0.85rem;
+      font-weight: 900;
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+    }
+    .poule-card.locked .poule-title {
+      color: #FFCC00;
+      text-shadow: 1px 1px 0px #000;
+    }
+    .poule-req {
+      font-size: 0.7rem;
+      color: #85a1ac;
+    }
+    .poule-card.unlocked .poule-req {
+      color: #004B93;
+    }
+    .poule-flags {
+      font-size: 1rem;
+      margin-top: 5px;
+    }
+    .poule-card.locked .poule-flags {
+      visibility: hidden;
+    }
+
+    /* Retro printed Buttons */
+    .btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 1.3rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      border: 4px solid #2b2b2b;
+      border-radius: 0px;
+      background: #FFCC00;
+      color: #004B93;
+      box-shadow: 4px 4px 0px #2b2b2b;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: transform 0.05s, box-shadow 0.05s;
+    }
+    .btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px #2b2b2b;
+    }
+    .version-tag {
+      font-size: 0.65rem;
+      text-align: center;
+      color: rgba(0, 0, 0, 0.4);
+      margin-bottom: 5px;
+      font-family: sans-serif;
+    }
+
+    /* HUD System */
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 60px;
+    }
+    .score-box {
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: #004B93;
+    }
+    .poule-indicator {
+      background: #004B93;
+      color: #FFCC00;
+      padding: 4px 10px;
+      border: 2px solid #2b2b2b;
+      box-shadow: 2px 2px 0px #2b2b2b;
+      font-weight: 900;
+      font-size: 0.8rem;
+    }
+    .lives-box {
+      font-size: 1.2rem;
+      letter-spacing: 1px;
+    }
+    .timer-container {
+      width: 100%;
+      height: 14px;
+      background: #fff;
+      border: 3px solid #2b2b2b;
+      box-shadow: 2px 2px 0px #2b2b2b;
+      border-radius: 0;
+      overflow: hidden;
+      margin-bottom: 15px;
+    }
+    .timer-bar {
+      width: 100%;
+      height: 100%;
+      background: repeating-linear-gradient(-45deg, #FFCC00, #FFCC00 6px, #ff8400 6px, #ff8400 12px);
+      transition: width 0.1s linear;
+    }
+
+    /* Gameplay Canvas */
+    .game-play-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      align-items: center;
+      position: relative;
+    }
+
+    /* Collector Silhouette */
+    .fan-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .fan-avatar {
+      position: relative;
+      font-size: 4.8rem;
+      width: 100px;
+      height: 100px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.25));
+    }
+    .fan-jersey {
+      position: absolute;
+      bottom: -8px;
+      font-size: 1.5rem;
+      background: #fff;
+      border: 3px solid #004B93;
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 2px 2px 0px #2b2b2b;
+    }
+    .fan-caption {
+      font-size: 0.8rem;
+      color: #004B93;
+      background: #FFCC00;
+      padding: 1px 6px;
+      border: 2px solid #2b2b2b;
+      margin-top: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Wood cutting Board counter desk */
+    .desk {
+      width: 100%;
+      height: 240px;
+      background: #e0d0ba;
+      border-top: 4px dashed #004B93;
+      border-radius: 0;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: inset 0 6px 15px rgba(0,0,0,0.15);
+    }
+    .desk-glowing-strip {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 8px;
+      background: repeating-linear-gradient(45deg, #FFCC00, #FFCC00 10px, #004B93 10px, #004B93 20px);
+    }
+    .instructions-prompt {
+      position: absolute;
+      bottom: 12px;
+      font-family: sans-serif;
+      font-weight: bold;
+      font-size: 0.65rem;
+      color: rgba(0, 0, 0, 0.4);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-align: center;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    /* Upgraded Panini Sticker */
+    .passport {
+      width: 195px;
+      height: 270px;
+      background: #fff;
+      border: 8px solid #fff;
+      border-radius: 0px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3), inset 0 0 5px rgba(0,0,0,0.1);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #2b2b2b;
+      position: absolute;
+      z-index: 4;
+      cursor: grab;
+      touch-action: none;
+      outline: 2px solid #004B93;
+      outline-offset: -2px;
+    }
+    .passport:active {
+      cursor: grabbing;
+    }
+    .passport-header {
+      border-bottom: 2px solid #004B93;
+      padding-bottom: 2px;
+      text-align: center;
+    }
+    .passport-title {
+      font-size: 0.8rem;
+      letter-spacing: 1px;
+      color: #004B93;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    .passport-subtitle {
+      font-size: 0.45rem;
+      color: #FFCC00;
+      background: #004B93;
+      display: inline-block;
+      padding: 0px 6px;
+      font-family: sans-serif;
+      font-weight: bold;
+    }
+    .passport-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: auto 0;
+    }
+
+    /* Advanced Collectible Sticker Portrait */
+    .passport-photo {
+      position: relative;
+      width: 135px;
+      height: 135px;
+      border: 3px solid #2b2b2b;
+      box-shadow: 2px 2px 0px #2b2b2b;
+      overflow: hidden; /* Mask out of bound jersey parts */
+      margin-bottom: 4px;
+    }
+
+    /* Dynamic Shiny Sticker Foil Animation */
+    .passport-photo::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0) 45%,
+        rgba(255, 255, 255, 0.3) 50%,
+        rgba(255, 255, 255, 0) 55%
+      );
+      transform: rotate(30deg);
+      animation: holoShine 3.5s infinite linear;
+      pointer-events: none;
+      z-index: 3;
+    }
+    @keyframes holoShine {
+      0% { transform: translate(-30%, -30%) rotate(30deg); }
+      100% { transform: translate(30%, 30%) rotate(30deg); }
+    }
+
+    /* Portrait Badges & Positioning stats */
+    .sticker-badge-pos {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      background: #fff;
+      border: 1.5px solid #2b2b2b;
+      font-family: 'Impact', sans-serif;
+      font-size: 0.65rem;
+      padding: 1px 3px;
+      z-index: 4;
+      box-shadow: 1px 1px 0px #2b2b2b;
+    }
+    .sticker-badge-num {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #FFCC00;
+      color: #004B93;
+      border: 1.5px solid #2b2b2b;
+      font-family: 'Impact', sans-serif;
+      font-size: 0.65rem;
+      padding: 1px 3px;
+      z-index: 4;
+      box-shadow: 1px 1px 0px #2b2b2b;
+    }
+
+    /* Layered Player Composites with Optimized Overlay */
+    .sticker-avatar-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center; /* Perfect Centering of Large Portrait */
+      overflow: hidden;
+    }
+    .avatar-head {
+      font-size: 3.8rem; /* Upgraded Larger Bold Portrait Scaling */
+      z-index: 1;
+      position: relative;
+      line-height: 1;
+      white-space: nowrap;
+      pointer-events: none;
+      margin: 0;
+    }
+
+    /* Retro printed banner on the Sticker Frame */
+    .sticker-country-banner {
+      width: 100%;
+      background: #004B93;
+      color: #FFCC00;
+      font-family: 'Impact', sans-serif;
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      padding: 3px 0;
+      text-align: center;
+      border: 2px solid #2b2b2b;
+      box-shadow: 2px 2px 0px #2b2b2b;
+      margin-top: 3px;
+      letter-spacing: 1px;
+    }
+
+    .passport-footer {
+      border-top: 2px solid #004B93;
+      padding-top: 2px;
+      text-align: center;
+    }
+    .passport-flag {
+      font-size: 1.8rem;
+    }
+
+    /* Game Over */
+    .game-over-header {
+      text-align: center;
+      margin-top: 40px;
+    }
+    .game-over-title {
+      font-size: 2.6rem;
+      font-weight: 900;
+      color: #fc3d59;
+      text-shadow: 3px 3px 0px #2b2b2b;
+      text-transform: uppercase;
+    }
+    .stats-container {
+      background: #fff;
+      border: 4px solid #2b2b2b;
+      box-shadow: 5px 5px 0px #004B93;
+      padding: 20px;
+      text-align: center;
+      margin: 30px 0;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 1.05rem;
+    }
+    .stat-row:last-child {
+      margin-bottom: 0;
+    }
+    .stat-label {
+      color: #004B93;
+      text-transform: uppercase;
+    }
+    .stat-value {
+      font-weight: 900;
+    }
+    .new-record-alert {
+      color: #00ff87;
+      background-color: #2b2b2b;
+      display: inline-block;
+      padding: 4px 10px;
+      font-weight: bold;
+      font-size: 1.1rem;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .confetti-particle {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      opacity: 0.8;
+      z-index: 100;
+      pointer-events: none;
+      border-radius: 50%;
+    }
+
+    /* Tutorial Modal Overlay */
+    .modal-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 50;
+      padding: 20px;
+    }
+    .modal-overlay.active {
+      display: flex;
+    }
+    .modal-content {
+      background-color: #f4ede2;
+      background-image: 
+        radial-gradient(#e5dacb 18%, transparent 19%),
+        radial-gradient(#e5dacb 18%, transparent 19%);
+      background-size: 16px 16px;
+      background-position: 0 0, 8px 8px;
+      border: 6px solid #004B93;
+      box-shadow: 8px 8px 0px #2b2b2b;
+      padding: 24px;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      color: #2b2b2b;
+      animation: modalPop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes modalPop {
+      from { transform: scale(0.85); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .modal-title {
+      font-family: 'Impact', sans-serif;
+      font-size: 1.7rem;
+      color: #004B93;
+      text-shadow: 2px 2px 0px #FFCC00;
+      margin-bottom: 15px;
+      text-transform: uppercase;
+    }
+    .modal-body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      text-align: left;
+    }
+    .modal-intro {
+      font-family: 'Impact', sans-serif;
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+      text-align: center;
+      color: #004B93;
+    }
+    .modal-body ul {
+      margin: 14px 0;
+      padding-left: 15px;
+      list-style-type: none;
+    }
+    .modal-body li {
+      margin-bottom: 10px;
+      position: relative;
+      padding-left: 20px;
+    }
+    .modal-body li::before {
+      content: "👉";
+      position: absolute;
+      left: 0;
+    }
+    .highlight-green {
+      color: #004B93;
+      font-weight: 900;
+    }
+    .highlight-red {
+      color: #fc3d59;
+      font-weight: 900;
+    }
+    .modal-footer-text {
+      font-weight: bold;
+      text-align: center;
+      margin-top: 15px;
+      font-size: 0.9rem;
+      color: #004B93;
+      border-top: 2px dashed rgba(0, 75, 147, 0.2);
+      padding-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-container">
+    
+    <!-- Flash Overlay Layer -->
+    <div id="flash-overlay"></div>
+
+    <!-- MAIN MENU SCREEN -->
+    <div id="menu-screen" class="screen active">
+      <div class="menu-header">
+        <h1 class="menu-title">Border Dash</h1>
+        <p class="menu-subtitle">Sticker Album 2026</p>
+        <div>
+          <div class="highscore-badge">ALBUM RECORD: <span id="menu-highscore">0</span></div>
+        </div>
+      </div>
+
+      <div>
+        <h3 style="text-align: center; font-size: 0.8rem; text-transform: uppercase; color: #004B93; letter-spacing: 1px; margin-bottom: 5px;">Glue In All Pools</h3>
+        <div class="poule-container" id="poule-list">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Action Button Grid -->
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <button id="btn-start" class="btn">Open Pack</button>
+        <button id="btn-tutorial" class="btn" style="background: #004B93; color: #FFCC00; box-shadow: 4px 4px 0px #2b2b2b; font-size: 1.1rem; padding: 10px;">Instructies</button>
+      </div>
+      <div class="version-tag">PANINI ALIGNMENT v1.6</div>
+    </div>
+
+    <!-- TUTORIAL INSTRUCTIONS POPUP MODAL -->
+    <div id="tutorial-modal" class="modal-overlay">
+      <div class="modal-content">
+        <h2 class="modal-title">Hoe te spelen? 🛂⚽</h2>
+        <div class="modal-body">
+          <p class="modal-intro">Welkom bij Border Dash 2026!</p>
+          <p>Keur de stickers van de WK-fans goed of af onder extreme tijdsdruk!</p>
+          <ul>
+            <li><span class="highlight-green">SWIPE RECHTS (GLUE IT):</span> Als de Landnaam én de Vlag op het paspoort kloppen met het shirt van de fan.</li>
+            <li><span class="highlight-red">SWIPE LINKS (BIN IT):</span> Als er iets NIET klopt (verkeerde vlag of verkeerde naam!).</li>
+            <li><strong>Let op:</strong> De foto op de sticker is pure afleiding, negeer het gezicht!</li>
+          </ul>
+          <p class="modal-footer-text">Ontgrendel alle 12 officiële WK-poules door hogere scores te behalen!</p>
+        </div>
+        <button id="btn-close-tutorial" class="btn" style="margin-top: 18px; margin-bottom: 0;">SNAPT!</button>
+      </div>
+    </div>
+
+    <!-- STICKER SWIPE FIELD SCREEN -->
+    <div id="game-screen" class="screen">
+      <div>
+        <div class="hud">
+          <div class="score-box">STUCK: <span id="game-score">0</span></div>
+          <div class="poule-indicator" id="game-current-poule">POOL A</div>
+          <div class="lives-box" id="game-lives">❤️❤️❤️</div>
+        </div>
+        <div class="timer-container">
+          <div id="timer-bar" class="timer-bar"></div>
+        </div>
+      </div>
+
+      <div class="game-play-area">
+        <!-- Visual Action Stamp labels -->
+        <div id="stamp-reject" class="stamp-indicator stamp-reject">BIN IT</div>
+        <div id="stamp-approve" class="stamp-indicator stamp-approve">GLUE IT</div>
+
+        <!-- Dynamic silhouette -->
+        <div class="fan-zone">
+          <div class="fan-avatar">
+            <span id="fan-face">🧑</span>
+            <div class="fan-jersey"><span id="fan-jersey-flag">🇲🇽</span></div>
+          </div>
+          <div class="fan-caption">Next Soccer Fan</div>
+        </div>
+
+        <!-- Card Desk Counters surface -->
+        <div class="desk">
+          <div class="desk-glowing-strip"></div>
+          <div class="instructions-prompt">Flick Left to Bin &nbsp;|&nbsp; Flick Right to Glue in Album</div>
+          
+          <!-- Classic Soccer Sticker -->
+          <div id="passport-card" class="passport">
+            <div class="passport-header">
+              <div class="passport-title">World Cup Sticker</div>
+              <div class="passport-subtitle">FIFA 2026 OFFICIAL</div>
+            </div>
+            
+            <div class="passport-body">
+              <!-- Upgraded Portrait Container -->
+              <div class="passport-photo" id="pass-photo-container">
+                <!-- Retro badge overlays -->
+                <div class="sticker-badge-pos" id="pass-pos-badge">FW</div>
+                <div class="sticker-badge-num" id="pass-num-badge">No. 10</div>
+                <!-- Dynamic player avatar layers -->
+                <div class="sticker-avatar-container">
+                  <div class="avatar-head" id="pass-avatar-head">👦</div>
+                </div>
+              </div>
+              <div class="sticker-country-banner" id="pass-country-name">Mexico</div>
+            </div>
+
+            <div class="passport-footer">
+              <div class="passport-flag" id="pass-flag">🇲🇽</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- STICKER PACK TERMINATED VIEW -->
+    <div id="game-over-screen" class="screen">
+      <div class="game-over-header">
+        <h1 class="game-over-title">Pack Ended!</h1>
+        <p style="color: #004B93; margin-top: 5px; font-weight: bold; text-transform: uppercase;">Sticking faults exceeded boundaries.</p>
+      </div>
+
+      <div class="stats-container">
+        <div class="stat-row">
+          <span class="stat-label">Stickers Glued</span>
+          <span class="stat-value" id="over-score">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Album Record</span>
+          <span class="stat-value" id="over-prev-best">0</span>
+        </div>
+        <div class="new-record-alert" id="new-record-badge">🏆 New Highscore!</div>
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button id="btn-retry" class="btn" style="flex: 1;">Rip New Pack</button>
+        <button id="btn-menu" class="btn" style="flex: 1; background: #004B93; color: #FFCC00; border: 4px solid #2b2b2b; box-shadow: 4px 4px 0px #2b2b2b;">Album</button>
+      </div>
+      <div class="version-tag">PANINI ALIGNMENT v1.6</div>
+    </div>
+
+  </div>
+
+  <script>
+    /* 12 Official 2026 Groups Dataset Configuration */
+    const GROUPS = [
+      {
+        id: 'A',
+        req: 0,
+        countries: [
+          { name: 'Mexico', flag: '🇲🇽' },
+          { name: 'South Korea', flag: '🇰🇷' },
+          { name: 'Czechia', flag: '🇨🇿' },
+          { name: 'South Africa', flag: '🇿🇦' }
+        ]
+      },
+      {
+        id: 'B',
+        req: 10,
+        countries: [
+          { name: 'Canada', flag: '🇨🇦' },
+          { name: 'Bosnia & Herzegovina', flag: '🇧🇦' },
+          { name: 'Qatar', flag: '🇶🇦' },
+          { name: 'Switzerland', flag: '🇨🇭' }
+        ]
+      },
+      {
+        id: 'C',
+        req: 20,
+        countries: [
+          { name: 'Brazil', flag: '🇧🇷' },
+          { name: 'Morocco', flag: '🇲🇦' },
+          { name: 'Haiti', flag: '🇭🇹' },
+          { name: 'Scotland', flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿' }
+        ]
+      },
+      {
+        id: 'D',
+        req: 30,
+        countries: [
+          { name: 'USA', flag: '🇺🇸' },
+          { name: 'Paraguay', flag: '🇵🇾' },
+          { name: 'Australia', flag: '🇦🇺' },
+          { name: 'Turkey', flag: '🇹🇷' }
+        ]
+      },
+      {
+        id: 'E',
+        req: 40,
+        countries: [
+          { name: 'Germany', flag: '🇩🇪' },
+          { name: 'Curaçao', flag: '🇨🇼' },
+          { name: 'Ivory Coast', flag: '🇨🇮' },
+          { name: 'Ecuador', flag: '🇪🇨' }
+        ]
+      },
+      {
+        id: 'F',
+        req: 50,
+        countries: [
+          { name: 'Netherlands', flag: '🇳🇱' },
+          { name: 'Japan', flag: '🇯🇵' },
+          { name: 'Sweden', flag: '🇸🇪' },
+          { name: 'Tunisia', flag: '🇹🇳' }
+        ]
+      },
+      {
+        id: 'G',
+        req: 60,
+        countries: [
+          { name: 'Belgium', flag: '🇧🇪' },
+          { name: 'Egypt', flag: '🇪🇬' },
+          { name: 'Iran', flag: '🇮🇷' },
+          { name: 'New Zealand', flag: '🇳🇿' }
+        ]
+      },
+      {
+        id: 'H',
+        req: 70,
+        countries: [
+          { name: 'Spain', flag: '🇪🇸' },
+          { name: 'Cape Verde', flag: '🇨🇻' },
+          { name: 'Saudi Arabia', flag: '🇸🇦' },
+          { name: 'Uruguay', flag: '🇺🇾' }
+        ]
+      },
+      {
+        id: 'I',
+        req: 80,
+        countries: [
+          { name: 'France', flag: '🇫🇷' },
+          { name: 'Senegal', flag: '🇸🇳' },
+          { name: 'Iraq', flag: '🇮🇶' },
+          { name: 'Norway', flag: '🇳🇴' }
+        ]
+      },
+      {
+        id: 'J',
+        req: 90,
+        countries: [
+          { name: 'Argentina', flag: '🇦🇷' },
+          { name: 'Algeria', flag: '🇩🇿' },
+          { name: 'Austria', flag: '🇦🇹' },
+          { name: 'Jordan', flag: '🇯🇴' }
+        ]
+      },
+      {
+        id: 'K',
+        req: 100,
+        countries: [
+          { name: 'Portugal', flag: '🇵🇹' },
+          { name: 'DR Congo', flag: '🇨🇩' },
+          { name: 'Uzbekistan', flag: '🇺🇿' },
+          { name: 'Colombia', flag: '🇨🇴' }
+        ]
+      },
+      {
+        id: 'L',
+        req: 120,
+        countries: [
+          { name: 'England', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿' },
+          { name: 'Croatia', flag: '🇭🇷' },
+          { name: 'Ghana', flag: '🇬🇭' },
+          { name: 'Panama', flag: '🇵🇦' }
+        ]
+      }
+    ];
+
+    // Hairstyle configurations for sports sticker dynamic portraits
+    const FACES = ['🧑‍🦱', '👱‍♂️', '👨‍🦰', '🧔', '🧑‍🦳', '👨‍🦱', '👨‍🦲', '👦', '👨‍🦳'];
+
+    /* Safety Sandbox-Compliant LocalStorage Handling */
+    let highscore = 0;
+    try {
+      const savedHighscore = localStorage.getItem('border_dash_highscore');
+      if (savedHighscore !== null) {
+        highscore = parseInt(savedHighscore, 10) || 0;
+      }
+    } catch (e) {
+      console.warn("Storage operations restricted. Score will only persist in-session.", e);
+    }
+
+    /* Game State Machine Variables */
+    let currentScore = 0;
+    let lives = 3;
+    let activeCountriesPool = [];
+    let currentFan = null;
+    let isGameRunning = false;
+
+    // Timer Variables
+    let maxTime = 3000;
+    let timeLeft = 3000;
+    let timerInterval = null;
+    let lastTimeTick = 0;
+
+    // Synthesizer Audio Engine
+    let audioCtx = null;
+
+    /* DOM Interface Elements */
+    const container = document.getElementById('game-container');
+    const menuScreen = document.getElementById('menu-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const gameOverScreen = document.getElementById('game-over-screen');
+    
+    const menuHighscore = document.getElementById('menu-highscore');
+    const pouleList = document.getElementById('poule-list');
+    
+    const gameScore = document.getElementById('game-score');
+    const gameCurrentPoule = document.getElementById('game-current-poule');
+    const gameLives = document.getElementById('game-lives');
+    const timerBar = document.getElementById('timer-bar');
+    
+    const fanFace = document.getElementById('fan-face');
+    const fanJerseyFlag = document.getElementById('fan-jersey-flag');
+    const passFlag = document.getElementById('pass-flag');
+    const passCountryName = document.getElementById('pass-country-name');
+    const passportCard = document.getElementById('passport-card');
+    
+    // Portrait Visual DOM Elements
+    const passPhotoContainer = document.getElementById('pass-photo-container');
+    const passPosBadge = document.getElementById('pass-pos-badge');
+    const passNumBadge = document.getElementById('pass-num-badge');
+    const passAvatarHead = document.getElementById('pass-avatar-head');
+
+    const stampReject = document.getElementById('stamp-reject');
+    const stampApprove = document.getElementById('stamp-approve');
+    const flashOverlay = document.getElementById('flash-overlay');
+
+    const overScore = document.getElementById('over-score');
+    const overPrevBest = document.getElementById('over-prev-best');
+    const newRecordBadge = document.getElementById('new-record-badge');
+
+    // Tutorial Modal Elements
+    const tutorialModal = document.getElementById('tutorial-modal');
+    const btnTutorial = document.getElementById('btn-tutorial');
+    const btnCloseTutorial = document.getElementById('btn-close-tutorial');
+
+    /* Global Screen Router */
+    function showScreen(screenToShow) {
+      const screens = [menuScreen, gameScreen, gameOverScreen];
+      screens.forEach(s => s.classList.remove('active'));
+      screenToShow.classList.add('active');
+    }
+
+    /* Retro Custom Country Gradients Mapping */
+    function getCountryGradient(name) {
+      const colors = {
+        'Mexico': 'linear-gradient(135deg, #006847 33%, #ffffff 33%, #ffffff 66%, #CE1126 66%)',
+        'South Korea': 'linear-gradient(135deg, #CD113B 50%, #112F85 50%)',
+        'Czechia': 'linear-gradient(135deg, #11457E 33%, #ffffff 33%, #ffffff 66%, #D71920 66%)',
+        'South Africa': 'linear-gradient(135deg, #007A4D 40%, #ffb612 40%, #ffb612 60%, #E21C34 60%)',
+        'Canada': 'linear-gradient(135deg, #FF0000 40%, #FFFFFF 40%, #FFFFFF 60%, #FF0000 60%)',
+        'Bosnia & Herzegovina': 'linear-gradient(135deg, #002F6C 60%, #FECB00 60%)',
+        'Qatar': 'linear-gradient(135deg, #8A1538 60%, #FFFFFF 60%)',
+        'Switzerland': 'radial-gradient(circle, #FFFFFF 30%, #D80115 31%)',
+        'Brazil': 'linear-gradient(135deg, #FEDD00 50%, #009739 50%)',
+        'Morocco': 'linear-gradient(135deg, #C1272D 75%, #006233 75%)',
+        'Haiti': 'linear-gradient(135deg, #00209F 50%, #D21034 50%)',
+        'Scotland': 'linear-gradient(135deg, #005EB8 80%, #FFFFFF 80%)',
+        'USA': 'linear-gradient(135deg, #3C3B6E 30%, #ffffff 30%, #ffffff 60%, #B22234 60%)',
+        'Paraguay': 'linear-gradient(135deg, #D52B1E 33%, #FFFFFF 33%, #FFFFFF 66%, #0038A8 66%)',
+        'Australia': 'linear-gradient(135deg, #00843D 50%, #FFCD00 50%)',
+        'Turkey': 'linear-gradient(135deg, #E30A17 80%, #FFFFFF 80%)',
+        'Germany': 'linear-gradient(135deg, #000000 33%, #FF0000 33%, #FF0000 66%, #FFCC00 66%)',
+        'Curaçao': 'linear-gradient(135deg, #002B7F 80%, #F9E316 80%)',
+        'Ivory Coast': 'linear-gradient(135deg, #F77F00 33%, #FFFFFF 33%, #FFFFFF 66%, #009E60 66%)',
+        'Ecuador': 'linear-gradient(135deg, #FFDD00 50%, #034EA2 50%, #034EA2 75%, #DA291C 75%)',
+        'Netherlands': 'linear-gradient(135deg, #FF4F00 60%, #ffffff 60%, #ffffff 70%, #21468B 70%)',
+        'Japan': 'radial-gradient(circle, #BC002D 40%, #FFFFFF 41%)',
+        'Sweden': 'linear-gradient(135deg, #006AA7 60%, #FECC00 60%)',
+        'Tunisia': 'radial-gradient(circle, #E10600 50%, #FFFFFF 51%)',
+        'Belgium': 'linear-gradient(135deg, #000000 33%, #FDDA24 33%, #FDDA24 66%, #EF3340 66%)',
+        'Egypt': 'linear-gradient(135deg, #C0121A 33%, #FFFFFF 33%, #FFFFFF 66%, #000000 66%)',
+        'Iran': 'linear-gradient(135deg, #239F40 33%, #FFFFFF 33%, #FFFFFF 66%, #DA251D 66%)',
+        'New Zealand': 'linear-gradient(135deg, #000000 70%, #FFFFFF 70%)',
+        'Spain': 'linear-gradient(135deg, #C11A22 30%, #F1BF00 30%, #F1BF00 70%, #C11A22 70%)',
+        'Cape Verde': 'linear-gradient(135deg, #002F6C 70%, #FFFFFF 70%, #FFFFFF 85%, #D21034 85%)',
+        'Saudi Arabia': 'linear-gradient(135deg, #006C35 80%, #FFFFFF 80%)',
+        'Uruguay': 'repeating-linear-gradient(45deg, #0038A8, #0038A8 10px, #ffffff 10px, #ffffff 20px)',
+        'France': 'linear-gradient(135deg, #002395 33%, #FFFFFF 33%, #FFFFFF 66%, #ED2939 66%)',
+        'Senegal': 'linear-gradient(135deg, #00853F 33%, #FDEF42 33%, #FDEF42 66%, #E31B23 66%)',
+        'Iraq': 'linear-gradient(135deg, #C11B17 33%, #FFFFFF 33%, #FFFFFF 66%, #000000 66%)',
+        'Norway': 'linear-gradient(135deg, #BA0C2F 70%, #FFFFFF 70%, #FFFFFF 80%, #00205B 80%)',
+        'Argentina': 'repeating-linear-gradient(135deg, #75AADB, #75AADB 12px, #FFFFFF 12px, #FFFFFF 24px)',
+        'Algeria': 'linear-gradient(135deg, #006629 50%, #FFFFFF 50%)',
+        'Austria': 'linear-gradient(135deg, #ED2939 33%, #FFFFFF 33%, #FFFFFF 66%, #ED2939 66%)',
+        'Jordan': 'linear-gradient(135deg, #000000 33%, #FFFFFF 33%, #FFFFFF 66%, #007A3D 66%)',
+        'Portugal': 'linear-gradient(135deg, #046A38 40%, #DA291C 40%)',
+        'DR Congo': 'linear-gradient(135deg, #007FFF 60%, #FDD017 60%, #FDD017 70%, #DA291C 70%)',
+        'Uzbekistan': 'linear-gradient(135deg, #0099B5 33%, #FFFFFF 33%, #FFFFFF 66%, #1EB53A 66%)',
+        'Colombia': 'linear-gradient(135deg, #FCD116 50%, #003893 50%, #003893 75%, #CE1126 75%)',
+        'England': 'linear-gradient(135deg, #FFFFFF 45%, #CE1126 45%, #CE1126 55%, #FFFFFF 55%)',
+        'Croatia': 'repeating-linear-gradient(45deg, #FF0000, #FF0000 8px, #FFFFFF 8px, #FFFFFF 16px)',
+        'Ghana': 'linear-gradient(135deg, #DA291C 33%, #FCD116 33%, #FCD116 66%, #006B3F 66%)',
+        'Panama': 'linear-gradient(135deg, #0000FF 50%, #FF0000 50%)'
+      };
+      return colors[name] || 'linear-gradient(135deg, #004B93 50%, #FFCC00 50%)';
+    }
+
+    /* Robust Pool Evaluator */
+    function updateAvailableCountries() {
+      activeCountriesPool = [];
+      GROUPS.forEach(g => {
+        if (highscore >= g.req) {
+          activeCountriesPool.push(...g.countries);
+        }
+      });
+      if (activeCountriesPool.length === 0) {
+        activeCountriesPool.push(...GROUPS[0].countries);
+      }
+    }
+
+    /* Web Audio System Engine */
+    function initAudio() {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch(err) {
+        console.warn("AudioContext setup blocked.", err);
+      }
+    }
+
+    function playStampSound() {
+      if (!audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.12);
+        gain.gain.setValueAtTime(1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.12);
+      } catch(e){}
+    }
+
+    function playBuzzerSound() {
+      if (!audioCtx) return;
+      try {
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(audioCtx.destination);
+        
+        osc1.type = 'sawtooth';
+        osc2.type = 'square';
+        osc1.frequency.setValueAtTime(120, audioCtx.currentTime);
+        osc2.frequency.setValueAtTime(118, audioCtx.currentTime);
+        
+        gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+        
+        osc1.start();
+        osc2.start();
+        osc1.stop(audioCtx.currentTime + 0.35);
+        osc2.stop(audioCtx.currentTime + 0.35);
+      } catch(e){}
+    }
+
+    function playCheerSound() {
+      if (!audioCtx) return;
+      try {
+        const notes = [261.63, 329.63, 392.00, 523.25];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.05);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.5, audioCtx.currentTime + 0.3 + i * 0.05);
+          gain.gain.setValueAtTime(0.15, audioCtx.currentTime + i * 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4 + i * 0.05);
+          osc.start(audioCtx.currentTime + i * 0.05);
+          osc.stop(audioCtx.currentTime + 0.4 + i * 0.05);
+        });
+      } catch(e){}
+    }
+
+    /* Render Menu Dashboard UI */
+    function buildMainMenu() {
+      menuHighscore.textContent = highscore;
+      pouleList.innerHTML = '';
+      
+      GROUPS.forEach(g => {
+        const isUnlocked = highscore >= g.req;
+        const flagsString = g.countries.map(c => c.flag).join(' ');
+        const statusIcon = isUnlocked ? '✅' : '🔒';
+        
+        const card = document.createElement('div');
+        card.className = `poule-card ${isUnlocked ? 'unlocked' : 'locked'}`;
+        card.innerHTML = `
+          <div class="poule-title">POOL ${g.id} <span style="font-size:0.75rem;">${statusIcon}</span></div>
+          <div class="poule-req">${g.req === 0 ? 'Default' : `Score: ${g.req}`}</div>
+          <div class="poule-flags">${flagsString}</div>
+        `;
+        pouleList.appendChild(card);
+      });
+    }
+
+    /* Unified Touch/Mouse Drag System via Pointer Events */
+    let startX = 0;
+    let startY = 0;
+    let curX = 0;
+    let curY = 0;
+    let isDragging = false;
+    const swipeThreshold = 85;
+
+    passportCard.addEventListener('pointerdown', dragStart);
+    document.addEventListener('pointermove', dragMove);
+    document.addEventListener('pointerup', dragEnd);
+    document.addEventListener('pointercancel', dragEnd);
+
+    function dragStart(e) {
+      if (!isGameRunning) return;
+      initAudio();
+      isDragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      passportCard.style.transition = 'none';
+      try {
+        passportCard.setPointerCapture(e.pointerId);
+      } catch(err){}
+    }
+
+    function dragMove(e) {
+      if (!isDragging) return;
+      curX = e.clientX - startX;
+      curY = e.clientY - startY;
+
+      const rotation = curX * 0.08;
+      passportCard.style.transform = `translate3d(${curX}px, ${curY}px, 0) rotate(${rotation}deg)`;
+
+      // Visual decision stamp updates
+      if (curX < -swipeThreshold) {
+        stampReject.style.opacity = '1';
+        stampApprove.style.opacity = '0';
+      } else if (curX > swipeThreshold) {
+        stampApprove.style.opacity = '1';
+        stampReject.style.opacity = '0';
+      } else {
+        stampReject.style.opacity = '0';
+        stampApprove.style.opacity = '0';
+      }
+    }
+
+    function dragEnd(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      try {
+        passportCard.releasePointerCapture(e.pointerId);
+      } catch(err){}
+
+      stampReject.style.opacity = '0';
+      stampApprove.style.opacity = '0';
+
+      if (curX < -swipeThreshold) {
+        commitDecision('REJECT');
+      } else if (curX > swipeThreshold) {
+        commitDecision('APPROVE');
+      } else {
+        passportCard.style.transition = 'transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+        passportCard.style.transform = `translate3d(0, 0, 0) rotate(0deg)`;
+      }
+      curX = 0;
+      curY = 0;
+    }
+
+    /* Core State Machine Initialization */
+    function startGame() {
+      initAudio();
+      currentScore = 0;
+      lives = 3;
+      
+      updateAvailableCountries();
+      updateHUD();
+      showScreen(gameScreen);
+      isGameRunning = true;
+      spawnNextFan();
+    }
+
+    function updateHUD() {
+      gameScore.textContent = currentScore;
+      gameLives.textContent = '❤️'.repeat(lives);
+      
+      let activeGroup = 'A';
+      GROUPS.forEach(g => {
+        if (highscore >= g.req) activeGroup = g.id;
+      });
+      gameCurrentPoule.textContent = `POOL ${activeGroup}`;
+    }
+
+    function spawnNextFan() {
+      if (!isGameRunning) return;
+
+      // Card reset out of frame for entry slide
+      passportCard.style.transition = 'none';
+      passportCard.style.transform = 'translate3d(0, 300px, 0) rotate(0deg) scale(0.8)';
+      passportCard.style.opacity = '0';
+
+      // Load generic fan face
+      fanFace.textContent = FACES[Math.floor(Math.random() * FACES.length)];
+
+      // Construct verification parameters (IGNORING Portrait appearance entirely)
+      const targetCountry = activeCountriesPool[Math.floor(Math.random() * activeCountriesPool.length)];
+      const isMatch = Math.random() >= 0.5;
+
+      if (isMatch) {
+        currentFan = {
+          expected: 'APPROVE',
+          jerseyFlag: targetCountry.flag,
+          passFlag: targetCountry.flag,
+          passName: targetCountry.name
+        };
+      } else {
+        const errorType = Math.random() >= 0.5 ? 'JERSEY' : 'PASSPORT';
+        let alternative = activeCountriesPool[Math.floor(Math.random() * activeCountriesPool.length)];
+        while (alternative.name === targetCountry.name && activeCountriesPool.length > 1) {
+          alternative = activeCountriesPool[Math.floor(Math.random() * activeCountriesPool.length)];
+        }
+
+        if (errorType === 'JERSEY') {
+          currentFan = {
+            expected: 'REJECT',
+            jerseyFlag: alternative.flag,
+            passFlag: targetCountry.flag,
+            passName: targetCountry.name
+          };
+        } else {
+          currentFan = {
+            expected: 'REJECT',
+            jerseyFlag: targetCountry.flag,
+            passFlag: targetCountry.flag,
+            passName: alternative.name
+          };
+        }
+      }
+
+      // Sync display contents
+      fanJerseyFlag.textContent = currentFan.jerseyFlag;
+      passFlag.textContent = currentFan.passFlag;
+      passCountryName.textContent = currentFan.passName;
+
+      /* 
+         MIND-GAME LOGIC (COGNITIVE DISTRACTION) 
+         50% chance the sticker head matches the current desk fan, 50% chance it does not match.
+         The gameplay score logic strictly ignores this match; player must only judge country/flag!
+      */
+      const matchHeadChance = Math.random() >= 0.5;
+      if (matchHeadChance) {
+        passAvatarHead.textContent = fanFace.textContent;
+      } else {
+        let differentHead = FACES[Math.floor(Math.random() * FACES.length)];
+        while (differentHead === fanFace.textContent && FACES.length > 1) {
+          differentHead = FACES[Math.floor(Math.random() * FACES.length)];
+        }
+        passAvatarHead.textContent = differentHead;
+      }
+      
+      const positions = ['FW', 'MF', 'DF', 'GK'];
+      passPosBadge.textContent = positions[Math.floor(Math.random() * positions.length)];
+      
+      const numbers = [1, 4, 7, 8, 9, 10, 11, 14, 21, 23];
+      passNumBadge.textContent = 'No. ' + numbers[Math.floor(Math.random() * numbers.length)];
+
+      // Load Retro Flag Background Color Gradient
+      passPhotoContainer.style.background = getCountryGradient(currentFan.passName);
+
+      // Animate card slide up
+      setTimeout(() => {
+        passportCard.style.transition = 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.15), opacity 0.4s';
+        passportCard.style.transform = 'translate3d(0, 0, 0) rotate(0deg) scale(1)';
+        passportCard.style.opacity = '1';
+      }, 50);
+
+      // Shrink max allowed time as score rises
+      maxTime = Math.max(1000, 3000 - (currentScore * 35));
+      timeLeft = maxTime;
+      
+      resetAndStartTimer();
+    }
+
+    function commitDecision(swipeDirection) {
+      stopTimer();
+      const isCorrect = currentFan.expected === swipeDirection;
+
+      passportCard.style.transition = 'transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.3s';
+      passportCard.style.opacity = '0';
+      if (swipeDirection === 'REJECT') {
+        passportCard.style.transform = 'translate3d(-350px, -50px, 0) rotate(-45deg)';
+      } else {
+        passportCard.style.transform = 'translate3d(350px, -50px, 0) rotate(45deg)';
+      }
+
+      if (isCorrect) {
+        currentScore++;
+        playStampSound();
+        flashGreen();
+        checkAndTriggerInstantUnlock();
+        updateHUD();
+        setTimeout(spawnNextFan, 250);
+      } else {
+        handleError();
+      }
+    }
+
+    function handleError() {
+      lives--;
+      playBuzzerSound();
+      flashRed();
+      triggerScreenShake();
+      updateHUD();
+
+      if (lives <= 0) {
+        setTimeout(gameOver, 400);
+      } else {
+        setTimeout(spawnNextFan, 400);
+      }
+    }
+
+    /* Live Pool Unlock Verification Engine */
+    function checkAndTriggerInstantUnlock() {
+      if (currentScore > highscore) {
+        const previousHighscore = highscore;
+        highscore = currentScore;
+        try {
+          localStorage.setItem('border_dash_highscore', highscore);
+        } catch(e){}
+
+        // Check if current score triggers a new group unlock boundary
+        let unlockedNewGroup = false;
+        GROUPS.forEach(g => {
+          if (currentScore === g.req && previousHighscore < g.req) {
+            unlockedNewGroup = true;
+          }
+        });
+
+        if (unlockedNewGroup) {
+          playCheerSound();
+          spawnConfetti();
+        }
+
+        // Immediately update available countries pool for the next card spawn!
+        updateAvailableCountries();
+      }
+    }
+
+    /* UI Animation & FX Systems */
+    function triggerScreenShake() {
+      container.classList.add('shake');
+      setTimeout(() => {
+        container.classList.remove('shake');
+      }, 300);
+    }
+
+    function flashGreen() {
+      flashOverlay.style.background = 'rgba(61, 252, 150, 0.2)';
+      flashOverlay.style.opacity = '1';
+      setTimeout(() => { flashOverlay.style.opacity = '0'; }, 200);
+    }
+
+    function flashRed() {
+      flashOverlay.style.background = 'rgba(252, 61, 89, 0.25)';
+      flashOverlay.style.opacity = '1';
+      setTimeout(() => { flashOverlay.style.opacity = '0'; }, 250);
+    }
+
+    /* Countdown Process Loop */
+    function resetAndStartTimer() {
+      stopTimer();
+      lastTimeTick = performance.now();
+      timerInterval = requestAnimationFrame(updateTimerLoop);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        cancelAnimationFrame(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function updateTimerLoop(timestamp) {
+      if (!isGameRunning) return;
+      const elapsed = timestamp - lastTimeTick;
+      lastTimeTick = timestamp;
+
+      timeLeft -= elapsed;
+      const progressPercentage = Math.max(0, (timeLeft / maxTime) * 100);
+      timerBar.style.width = `${progressPercentage}%`;
+
+      if (timeLeft <= 0) {
+        stopTimer();
+        handleError();
+      } else {
+        timerInterval = requestAnimationFrame(updateTimerLoop);
+      }
+    }
+
+    /* Termination Sequence */
+    function gameOver() {
+      isGameRunning = false;
+      stopTimer();
+
+      let isNewHighscore = false;
+      if (currentScore > highscore) {
+        highscore = currentScore;
+        try {
+          localStorage.setItem('border_dash_highscore', highscore);
+        } catch(e){}
+        isNewHighscore = true;
+      }
+
+      overScore.textContent = currentScore;
+      overPrevBest.textContent = highscore;
+      newRecordBadge.style.display = isNewHighscore ? 'block' : 'none';
+
+      showScreen(gameOverScreen); // Completely isolates Game Over Screen
+    }
+
+    /* Metallic Gold Foil Snippet Confetti */
+    function spawnConfetti() {
+      const colors = ['#ffd700', '#ffae00', '#ffec96', '#dfb15b', '#fff7d6'];
+      for (let i = 0; i < 40; i++) {
+        const p = document.createElement('div');
+        p.className = 'confetti-particle';
+        p.style.left = `${Math.random() * 100}%`;
+        p.style.top = `-10px`;
+        p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        p.style.borderRadius = '0px'; // Square foil styling
+        p.style.width = `${Math.random() * 8 + 6}px`;
+        p.style.height = `${Math.random() * 4 + 4}px`;
+        p.style.transform = `scale(${Math.random() * 0.8 + 0.4})`;
+        container.appendChild(p);
+
+        const fallDuration = Math.random() * 1500 + 1500;
+        const drift = Math.random() * 100 - 50;
+
+        p.animate([
+          { transform: `translateY(0px) translateX(0px) rotate(0deg)`, opacity: 0.8 },
+          { transform: `translateY(600px) translateX(${drift}px) rotate(${Math.random() * 360}deg)`, opacity: 0 }
+        ], {
+          duration: fallDuration,
+          easing: 'cubic-bezier(0.1, 0.8, 0.3, 1)',
+          fill: 'forwards'
+        });
+
+        setTimeout(() => p.remove(), fallDuration);
+      }
+    }
+
+    /* Input Bind Helpers */
+    const startButton = document.getElementById('btn-start');
+    const retryButton = document.getElementById('btn-retry');
+    const menuButton = document.getElementById('btn-menu');
+
+    function bindButton(element, action) {
+      let processing = false;
+      function trigger(e) {
+        e.preventDefault();
+        if (processing) return;
+        processing = true;
+        setTimeout(() => { processing = false; }, 350);
+        action();
+      }
+      element.addEventListener('click', trigger);
+      element.addEventListener('touchend', trigger);
+    }
+
+    bindButton(startButton, startGame);
+    bindButton(retryButton, startGame);
+    bindButton(menuButton, () => {
+      buildMainMenu();
+      showScreen(menuScreen);
+    });
+
+    // Tutorial Modal Bindings
+    bindButton(btnTutorial, () => {
+      tutorialModal.classList.add('active');
+    });
+
+    bindButton(btnCloseTutorial, () => {
+      tutorialModal.classList.remove('active');
+    });
+
+    // Populate dynamic progression menu structures
+    buildMainMenu();
+  </script>
+</body>
+</html>
